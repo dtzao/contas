@@ -26,76 +26,260 @@ dialog{width:min(440px,calc(100% - 24px));border:1px solid #33465b;border-radius
 </head>
 <body>
 <div class="wrap">
-<header><div class="brand"><div class="logo">R$</div><div><h1>CONTROLE FINANCEIRO</h1><div class="sub">GESTÃO PESSOAL • HISTÓRICO CONTÍNUO</div></div></div><div class="status" id="status"><i class="dot"></i><span>Conectando</span></div></header>
-<div class="toolbar"><select class="year" id="year"></select><button class="btn" id="newYear">＋ Ano</button><button class="btn" id="refresh">↻ Atualizar</button><button class="btn primary" id="add">＋ Lançamento</button></div>
+<header>
+  <div class="brand">
+    <div class="logo">R$</div>
+    <div>
+      <h1>CONTROLE FINANCEIRO</h1>
+      <div class="sub">GESTÃO PESSOAL • HISTÓRICO CONTÍNUO</div>
+    </div>
+  </div>
+  <div class="status" id="status"><i class="dot"></i><span>Conectando</span></div>
+</header>
+
+<div class="toolbar">
+  <select class="year" id="year"></select>
+  <button class="btn" id="newYear">＋ Ano</button>
+  <button class="btn" id="refresh">↻ Atualizar</button>
+  <button class="btn primary" id="add">＋ Lançamento</button>
+</div>
+
 <nav class="months" id="months"></nav>
+
 <section class="cards">
-<div class="metric"><small>Dívida mensal</small><strong id="debt">—</strong></div>
-<div class="metric"><small>Pago</small><strong id="paid" class="green">—</strong></div>
-<div class="metric"><small>Salário mensal</small><strong id="salary">—</strong></div>
-<div class="metric"><small>Resultado</small><strong id="result">—</strong></div>
+  <div class="metric"><small>Dívida mensal</small><strong id="debt">—</strong></div>
+  <div class="metric"><small>Pago</small><strong id="paid" class="green">—</strong></div>
+  <div class="metric"><small>Salário mensal</small><strong id="salary">—</strong></div>
+  <div class="metric"><small>Resultado</small><strong id="result">—</strong></div>
 </section>
+
 <section class="panel">
-<div class="panelhead"><div><h2 id="monthTitle">Janeiro</h2><div class="hint">Edite aqui ou diretamente na planilha. A tela consulta atualizações automaticamente.</div></div><span class="hint" id="count">0 lançamentos</span></div>
-<div class="items" id="items"><div class="empty">Carregando dados da planilha…</div></div>
-<div class="summary" id="summary"></div>
+  <div class="panelhead">
+    <div>
+      <h2 id="monthTitle">Janeiro</h2>
+      <div class="hint">Edite aqui ou diretamente na planilha. A tela consulta atualizações automaticamente.</div>
+    </div>
+    <span class="hint" id="count">0 lançamentos</span>
+  </div>
+  <div class="items" id="items"><div class="empty">Carregando dados da planilha…</div></div>
+  <div class="summary" id="summary"></div>
 </section>
+
 <div class="footer">DADOS NA SUA PLANILHA GOOGLE • SINCRONIZAÇÃO AUTOMÁTICA</div>
 </div>
 
-<dialog id="editor"><form method="dialog" class="modal" id="editForm">
-<h3 id="formTitle">Novo lançamento</h3>
-<div class="field"><label>Descrição</label><input id="label" maxlength="80" required placeholder="Ex.: Aluguel"></div>
-<div class="field"><label>Valor (R$)</label><input id="value" type="number" step="0.01" inputmode="decimal" required placeholder="0,00"></div>
-<div class="field"><label>Cor / classificação</label><div class="colors">
-<input type="color" id="color" value="#00e676" title="Escolher cor">
-</div></div>
-<div class="modalfoot"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" id="save" value="default">Salvar</button></div>
-</form></dialog>
+<dialog id="editor">
+  <form method="dialog" class="modal" id="editForm">
+    <h3 id="formTitle">Novo lançamento</h3>
+    <div class="field">
+      <label>Descrição</label>
+      <input id="label" maxlength="80" required placeholder="Ex.: Aluguel">
+    </div>
+    <div class="field">
+      <label>Valor (R$)</label>
+      <input id="value" type="number" step="0.01" inputmode="decimal" required placeholder="0,00">
+    </div>
+    <div class="field">
+      <label>Cor / classificação</label>
+      <div class="colors">
+        <input type="color" id="color" value="#00e676" title="Escolher cor">
+      </div>
+    </div>
+    <div class="modalfoot">
+      <button class="btn" value="cancel">Cancelar</button>
+      <button class="btn primary" id="save" value="default">Salvar</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
-const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-const PALETTE=['#00e676','#ff4d5e','#2864dc','#ffd54f','#ffffff','#9e9e9e','#00d5d8'];
-let data=null,month= new Date().getMonth(),editing=null,poll=null;
-const $=id=>document.getElementById(id);
-const money=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v)||0);
-const setStatus=(s,ok=true)=>{$('status').innerHTML=`<i class="dot" style="background:${ok?'var(--green)':'var(--red)'}"></i><span>${s}</span>`};
-function call(name,arg){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(e))[name](arg));}
-async function load(silent=false){
- try{const y=Number($('year').value)||new Date().getFullYear();const fresh=await call('getDashboard',y);
- const oldYear=$('year').value;data=fresh;render();setStatus('Sincronizado');if(!silent) $('year').value=String(data.year);
- }catch(e){setStatus('Falha na conexão',false);if(!silent)alert(e.message||e);}
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const PALETTE = ['#00e676','#ff4d5e','#2864dc','#ffd54f','#ffffff','#9e9e9e','#00d5d8'];
+
+let data = null;
+let month = new Date().getMonth();
+let editing = null;
+let poll = null;
+
+const $ = id => document.getElementById(id);
+const money = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v) || 0);
+
+const setStatus = (s, ok = true) => {
+  $('status').innerHTML = `<i class="dot" style="background:${ok ? 'var(--green)' : 'var(--red)'}"></i><span>${s}</span>`;
+};
+
+function call(name, arg) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(e => reject(e))
+      [name](arg);
+  });
 }
-function render(){
- const years=[...new Set([...(data.years||[]),data.year,new Date().getFullYear()])].sort((a,b)=>a-b);
- $('year').innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');$('year').value=String(data.year);
- $('months').innerHTML=MONTHS.map((m,i)=>`<button class="month ${i===month?'active':''}" data-month="${i}">${m.slice(0,3).toUpperCase()}</button>`).join('');
- $('months').querySelectorAll('button').forEach(b=>b.onclick=()=>{month=+b.dataset.month;renderMonth()});
- renderMonth();
+
+async function load(silent = false) {
+  try {
+    const y = Number($('year').value) || new Date().getFullYear();
+    const fresh = await call('getDashboard', y);
+    data = fresh;
+    render();
+    setStatus('Sincronizado');
+    if (!silent) $('year').value = String(data.year);
+  } catch (e) {
+    setStatus('Falha na conexão', false);
+    if (!silent) alert(e.message || e);
+  }
 }
-function renderMonth(){
- const m=data.months[month]||{items:[],totals:{}};$('monthTitle').textContent=MONTHS[month];$('count').textContent=`${m.items.length} lançamento(s)`;
- $('items').innerHTML=m.items.length?m.items.map(it=>`<div class="item" style="background:${shade(it.color)}">
- <div class="name">${esc(it.label)}</div><div class="value" style="color:${contrast(it.color)}">${money(it.value)}</div>
- <div class="actions"><button class="iconbtn" title="Editar" data-edit="${it.row}">✎</button><button class="iconbtn" title="Cor" data-color="${it.row}">◉</button><button class="iconbtn" title="Excluir" data-del="${it.row}">×</button></div></div>`).join(''):'<div class="empty">Nenhum lançamento neste mês.</div>';
- $('items').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(m.items.find(x=>x.row==b.dataset.edit)));
- $('items').querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{const it=m.items.find(x=>x.row==b.dataset.color);openEdit(it)});
- $('items').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Excluir este lançamento da planilha?')){try{await call('deleteItem',{year:data.year,month,row:+b.dataset.del});await load(true)}catch(e){alert(e.message)}}});
- const t=m.totals||{};const find=(...keys)=>{const k=Object.keys(t).find(x=>keys.some(q=>x.includes(q)));return k?t[k]:'—'};
- $('debt').textContent=find('divida mensal');$('paid').textContent=find('pago');$('salary').textContent=find('salario mensal');$('result').textContent=find('resultado');
- $('result').className=String(find('resultado')).includes('-')?'red':'green';
- const rows=Object.entries(t).filter(([k])=>/(divida mensal|pago|faltou pagar|salario mensal|delegada|total|resultado)/.test(k));
- $('summary').innerHTML=rows.map(([k,v])=>`<div class="sumrow ${k.includes('resultado')?'result':''}"><span>${esc(k.replace(/\b\w/g,c=>c.toUpperCase()))}</span><b>${esc(v)}</b></div>`).join('');
+
+function render() {
+  const years = [...new Set([...(data.years || []), data.year, new Date().getFullYear()])].sort((a, b) => a - b);
+  $('year').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+  $('year').value = String(data.year);
+
+  $('months').innerHTML = MONTHS.map((m, i) =>
+    `<button class="month ${i === month ? 'active' : ''}" data-month="${i}">${m.slice(0, 3).toUpperCase()}</button>`
+  ).join('');
+
+  $('months').querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      month = +b.dataset.month;
+      renderMonth();
+    };
+  });
+
+  renderMonth();
 }
-function openEdit(it=null){editing=it;$('formTitle').textContent=it?'Editar lançamento':'Novo lançamento';$('label').value=it?.label||'';$('value').value=it?.value??'';$('color').value=it?.color||'#00e676';$('editor').showModal();}
-$('add').onclick=()=>openEdit();$('refresh').onclick=()=>load();$('year').onchange=()=>load();
-$('newYear').onclick=async()=>{const y=prompt('Qual ano deseja criar?');if(!y)return;try{await call('createYear',Number(y));$('year').value=y;await load()}catch(e){alert(e.message)}};
-$('editForm').onsubmit=async e=>{e.preventDefault();const label=$('label').value.trim(),value=Number($('value').value),color=$('color').value;if(!label)return;
- try{await call('saveItem',{year:data.year,month,label,value,color,row:editing?.row||null});$('editor').close();await load(true)}catch(err){alert(err.message||err)}};
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function shade(hex){return /^#[0-9a-f]{6}$/i.test(hex)?hex+'20':'#172230'}
-function contrast(hex){return /^#[0-9a-f]{6}$/i.test(hex)?hex:'#00e676'}
-load();poll=setInterval(()=>load(true),5000);
+
+function renderMonth() {
+  const m = data.months[month] || { items: [], totals: {} };
+  $('monthTitle').textContent = MONTHS[month];
+  $('count').textContent = `${m.items.length} lançamento(s)`;
+
+  $('items').innerHTML = m.items.length
+    ? m.items.map(it => `
+      <div class="item" style="background:${shade(it.color)}">
+        <div class="name">${esc(it.label)}</div>
+        <div class="value" style="color:${contrast(it.color)}">${money(it.value)}</div>
+        <div class="actions">
+          <button class="iconbtn" title="Editar" data-edit="${it.row}">✎</button>
+          <button class="iconbtn" title="Cor" data-color="${it.row}">◉</button>
+          <button class="iconbtn" title="Excluir" data-del="${it.row}">×</button>
+        </div>
+      </div>`).join('')
+    : '<div class="empty">Nenhum lançamento neste mês.</div>';
+
+  $('items').querySelectorAll('[data-edit]').forEach(b => {
+    b.onclick = () => openEdit(m.items.find(x => x.row == b.dataset.edit));
+  });
+
+  $('items').querySelectorAll('[data-color]').forEach(b => {
+    b.onclick = () => {
+      const it = m.items.find(x => x.row == b.dataset.color);
+      openEdit(it);
+    };
+  });
+
+  $('items').querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = async () => {
+      if (confirm('Excluir este lançamento da planilha?')) {
+        try {
+          await call('deleteItem', { year: data.year, month, row: +b.dataset.del });
+          await load(true);
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+    };
+  });
+
+  const t = m.totals || {};
+  const find = (...keys) => {
+    const k = Object.keys(t).find(x => keys.some(q => x.includes(q)));
+    return k ? t[k] : '—';
+  };
+
+  $('debt').textContent = find('divida mensal');
+  $('paid').textContent = find('pago');
+  $('salary').textContent = find('salario mensal');
+  $('result').textContent = find('resultado');
+  $('result').className = String(find('resultado')).includes('-') ? 'red' : 'green';
+
+  const rows = Object.entries(t).filter(([k]) =>
+    /(divida mensal|pago|faltou pagar|salario mensal|delegada|total|resultado)/.test(k)
+  );
+
+  $('summary').innerHTML = rows.map(([k, v]) =>
+    `<div class="sumrow ${k.includes('resultado') ? 'result' : ''}">
+      <span>${esc(k.replace(/\b\w/g, c => c.toUpperCase()))}</span>
+      <b>${esc(v)}</b>
+    </div>`
+  ).join('');
+}
+
+function openEdit(it = null) {
+  editing = it;
+  $('formTitle').textContent = it ? 'Editar lançamento' : 'Novo lançamento';
+  $('label').value = it?.label || '';
+  $('value').value = it?.value ?? '';
+  $('color').value = it?.color || '#00e676';
+  $('editor').showModal();
+}
+
+$('add').onclick = () => openEdit();
+$('refresh').onclick = () => load();
+$('year').onchange = () => load();
+
+$('newYear').onclick = async () => {
+  const y = prompt('Qual ano deseja criar?');
+  if (!y) return;
+  try {
+    await call('createYear', Number(y));
+    $('year').value = y;
+    await load();
+  } catch (e) {
+    alert(e.message);
+  }
+};
+
+$('editForm').onsubmit = async e => {
+  e.preventDefault();
+  const label = $('label').value.trim();
+  const value = Number($('value').value);
+  const color = $('color').value;
+  if (!label) return;
+
+  try {
+    await call('saveItem', {
+      year: data.year,
+      month,
+      label,
+      value,
+      color,
+      row: editing?.row || null
+    });
+    $('editor').close();
+    await load(true);
+  } catch (err) {
+    alert(err.message || err);
+  }
+};
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
+  );
+}
+
+function shade(hex) {
+  return /^#[0-9a-f]{6}$/i.test(hex) ? hex + '20' : '#172230';
+}
+
+function contrast(hex) {
+  return /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#00e676';
+}
+
+load();
+poll = setInterval(() => load(true), 5000);
 </script>
 </body>
 </html>
